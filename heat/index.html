@@ -46,6 +46,12 @@ ul.info .i{font-size:22px;line-height:1.5;flex:none}
 #map text{font-weight:700;fill:#1d2328;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
 #picked{text-align:center;font-weight:700;min-height:1.8em;margin:4px 0 0}
 .fallback{font-size:15px;color:#555}
+.formbox{margin-top:28px;scroll-margin-top:12px}
+.formbox iframe{width:100%;height:85vh;min-height:620px;border:0;border-radius:16px;background:#fff;display:block;box-shadow:0 2px 10px rgba(30,40,50,.05)}
+.formbox .alt{text-align:center;font-size:15px;margin:10px 0 0}
+.formbox .alt a{color:#2f7fb8}
+.sticky{transition:transform .25s}.sticky.off{transform:translateY(120%)}
+html{scroll-behavior:smooth}
 footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
 .sticky{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(250,247,242,.95);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .sticky .cta{margin:0 auto;max-width:600px}
@@ -63,7 +69,7 @@ footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
     <p>想邀請你分享在臺北的生活經驗，告訴我們哪些地方讓你覺得特別熱、哪些地方讓你覺得涼爽，幫助我們了解民眾對城市冷熱環境的真實感受。</p>
   </section>
 
-  <a class="cta" href="https://forms.gle/x2sdTo2NeZ65Dj6AA">👉 填問卷</a>
+  <a class="cta" href="#form">👉 填問卷</a>
 
   <ul class="info">
     <li><span class="i">🎁</span><span>完成問卷有機會抽中 7-ELEVEN 50 元數位禮券</span></li>
@@ -80,11 +86,16 @@ footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
     <p class="fallback" id="fallback" hidden>臺北市 12 區：北投、士林、內湖、南港、松山、信義、中山、大同、中正、萬華、大安、文山</p>
   </section>
 
+  <section id="form" class="formbox">
+    <iframe src="https://docs.google.com/forms/d/e/1FAIpQLScMJ8R2xpSHGvOcMfRGR17_DNqT8HiqTN2XsTTM0QWrMVX3Ug/viewform?embedded=true" title="臺北市民眾冷熱感受調查問卷" loading="lazy">載入中…</iframe>
+    <p class="alt"><a href="https://forms.gle/x2sdTo2NeZ65Dj6AA">表單沒有出現？在 Google 表單開啟</a></p>
+  </section>
+
   <p class="share">歡迎分享給符合資格的朋友🙌</p>
   <p class="tags">#臺北市 #問卷調查 #研究招募 #感知冷熱地圖 #都市熱島 #群眾製圖</p>
 </main>
 <footer>景澤創意研究團隊｜臺北市民眾冷熱感受與城市環境地點之關聯調查研究</footer>
-<div class="sticky"><a class="cta" href="https://forms.gle/x2sdTo2NeZ65Dj6AA">👉 填問卷</a></div>
+<div class="sticky"><a class="cta" href="#form">👉 填問卷</a></div>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script>
 (function(){
@@ -122,6 +133,11 @@ footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
     labels.forEach(function(l){if(!l[0])return;var t=document.createElementNS(NS,'text');t.setAttribute('x',l[0][0]);t.setAttribute('y',l[0][1]);t.setAttribute('font-size',20);t.textContent=l[1];svg.appendChild(t);});
   }).catch(fail);
 })();
+</script>
+<script>
+(function(){var st=document.querySelector('.sticky'),f=document.getElementById('form');
+if(!('IntersectionObserver' in window))return;
+new IntersectionObserver(function(e){st.classList.toggle('off',e[0].isIntersecting);},{threshold:0.05}).observe(f);})();
 </script>
 </body>
 </html>
