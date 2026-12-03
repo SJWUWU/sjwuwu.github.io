@@ -37,6 +37,15 @@ ul.info li{background:#fff;border-radius:12px;padding:14px 16px;display:flex;gap
 ul.info .i{font-size:22px;line-height:1.5;flex:none}
 .share{text-align:center;margin-top:28px;color:#555}
 .tags{text-align:center;margin-top:8px;color:#2f7fb8;font-size:15px;word-break:break-word}
+.mapbox{background:#fff;border-radius:16px;padding:20px 16px;margin-top:28px;box-shadow:0 2px 10px rgba(30,40,50,.05)}
+.mapbox h2{margin:0 0 4px;font-size:20px}
+.mapbox .note{margin:0 0 12px;color:#555;font-size:15px}
+#map{width:100%;aspect-ratio:1/1.15;display:block}
+#map path{stroke:#fff;stroke-width:1.5;cursor:pointer}
+#map path.on{stroke:#1d2328;stroke-width:2.5}
+#map text{font-weight:700;fill:#1d2328;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+#picked{text-align:center;font-weight:700;min-height:1.8em;margin:4px 0 0}
+.fallback{font-size:15px;color:#555}
 footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
 .sticky{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(250,247,242,.95);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .sticky .cta{margin:0 auto;max-width:600px}
@@ -64,12 +73,56 @@ footer{text-align:center;font-size:14px;color:#777;padding:24px 20px 110px}
     <li><span class="i">✅</span><span>問卷最後一頁有抽獎登記說明，記得留意填寫喔！</span></li>
   </ul>
 
-  <a class="cta" href="https://forms.gle/x2sdTo2NeZ65Dj6AA">👉 填問卷</a>
+  <section class="mapbox" aria-labelledby="maph">
+    <h2 id="maph">臺北市行政區地圖</h2>
+    <p class="note">問卷依行政區收案，填答前可先對照地圖確認地點所在的行政區。點地圖可看區名。</p>
+    <svg id="map" role="img" aria-label="臺北市 12 個行政區地圖"></svg>
+    <p id="picked"></p>
+    <p class="fallback" id="fallback" hidden>臺北市 12 區：北投、士林、內湖、南港、松山、信義、中山、大同、中正、萬華、大安、文山</p>
+  </section>
 
   <p class="share">歡迎分享給符合資格的朋友🙌</p>
   <p class="tags">#臺北市 #問卷調查 #研究招募 #感知冷熱地圖 #都市熱島 #群眾製圖</p>
 </main>
 <footer>景澤創意研究團隊｜臺北市民眾冷熱感受與城市環境地點之關聯調查研究</footer>
 <div class="sticky"><a class="cta" href="https://forms.gle/x2sdTo2NeZ65Dj6AA">👉 填問卷</a></div>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+(function(){
+  var svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
+  var picked=document.getElementById('picked');
+  var colors=['#f6c28b','#9fd3e6','#f4a58a','#b9e0c3','#f9dc8c','#a9c7ea','#f2b8c6','#c9e3a5','#fbd0a5','#b5d6f0','#e9c4e6','#d5e8b0'];
+  function fail(){svg.style.display='none';document.getElementById('fallback').hidden=false;}
+  fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas@2021.9.20/towns-10t.json').then(function(r){return r.json();}).then(function(topo){
+    var key=Object.keys(topo.objects).find(function(k){return /town/i.test(k);});
+    var fc=topojson.feature(topo,topo.objects[key]);
+    var feats=fc.features.filter(function(f){var p=f.properties||{};return Object.keys(p).some(function(k){return p[k]==='臺北市'||p[k]==='台北市';});});
+    if(feats.length<10)return fail();
+    function nm(f){var p=f.properties;var k=Object.keys(p).find(function(k){return typeof p[k]==='string'&&/區$/.test(p[k]);});return k?p[k]:'';}
+    var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+    function walk(c,fn){if(typeof c[0]==='number')fn(c);else c.forEach(function(x){walk(x,fn);});}
+    feats.forEach(function(f){walk(f.geometry.coordinates,function(pt){minX=Math.min(minX,pt[0]);maxX=Math.max(maxX,pt[0]);minY=Math.min(minY,pt[1]);maxY=Math.max(maxY,pt[1]);});});
+    var cos=Math.cos((minY+maxY)/2*Math.PI/180),W=600,pad=12;
+    var k=(W-2*pad)/((maxX-minX)*cos),H=Math.round((maxY-minY)*k+2*pad);
+    svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.aspectRatio=W+'/'+H;
+    function P(pt){return [pad+(pt[0]-minX)*cos*k,pad+(maxY-pt[1])*k];}
+    var labels=[];
+    feats.forEach(function(f,i){
+      var g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates,d='',best=null,bestA=0;
+      polys.forEach(function(poly){poly.forEach(function(ring,ri){
+        var a=0,cx=0,cy=0,pts=ring.map(P);
+        d+='M'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join('L')+'Z';
+        if(ri===0){for(var j=0;j<pts.length-1;j++){var c=pts[j][0]*pts[j+1][1]-pts[j+1][0]*pts[j][1];a+=c;cx+=(pts[j][0]+pts[j+1][0])*c;cy+=(pts[j][1]+pts[j+1][1])*c;}
+          if(Math.abs(a)>bestA){bestA=Math.abs(a);best=[cx/(3*a),cy/(3*a)];}}
+      });});
+      var path=document.createElementNS(NS,'path');path.setAttribute('d',d);path.setAttribute('fill-rule','evenodd');path.setAttribute('fill',colors[i%colors.length]);
+      var name=nm(f);
+      path.addEventListener('click',function(){svg.querySelectorAll('path.on').forEach(function(x){x.classList.remove('on');});path.classList.add('on');picked.textContent='📍 '+name;});
+      svg.appendChild(path);labels.push([best,name]);
+    });
+    labels.forEach(function(l){if(!l[0])return;var t=document.createElementNS(NS,'text');t.setAttribute('x',l[0][0]);t.setAttribute('y',l[0][1]);t.setAttribute('font-size',20);t.textContent=l[1];svg.appendChild(t);});
+  }).catch(fail);
+})();
+</script>
 </body>
 </html>
